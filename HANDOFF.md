@@ -27,14 +27,6 @@ Kagami (鏡 เดิมชื่อ Quoise, identifier เดิม `aircast`) 
 
 ข้อ 1–5 ต้องคุณทำเอง (key หรือเครื่องจริง) agent ทำแทนไม่ได้
 
-0. **cert ของ `aircast.cloud` หมดอายุ 11 ธ.ค. 2026 — ตอนนี้ทุก client ต่อ wss:// ไม่ได้** (CI job macOS ตกที่ "Unacceptable TLS certificate" ด้วยเหตุนี้ ไม่ใช่โค้ด)
-   สาเหตุ: `/etc/letsencrypt/renewal/turn.aircast.cloud.conf` ชี้ `webroot_path = /var/www/html/site` แต่ nginx vhost `aircast-signal` เสิร์ฟ `/.well-known/acme-challenge/` จาก `/var/www/html` → Let's Encrypt ได้ 404 ทุกรอบ (journal เก็บย้อนถึงแค่ 15 ธ.ค. จึงไม่รู้วันที่เริ่มล้ม) `--dry-run` ด้วย `-w /var/www/html` ผ่านแล้ว รันของจริง (ssh `vps`):
-   ```
-   certbot renew --cert-name turn.aircast.cloud --webroot -w /var/www/html
-   ```
-   deploy hook `/etc/letsencrypt/renewal-hooks/deploy/aircast.sh` restart coturn + reload nginx ให้เอง
-   เสร็จแล้วเช็คว่า `grep -A3 webroot /etc/letsencrypt/renewal/turn.aircast.cloud.conf` ชี้ `/var/www/html` แล้ว ไม่งั้นรอบหน้าจะล้มอีก
-   แล้วสั่ง CI ของ PR รันใหม่: job `aircast.cloud certificate` กับ `receiver (macOS app)` ต้องเขียว
 1. **key เซ็นอัปเดต** — `AIRCAST_UPDATE_PK[32] = { 0 }` ใน `receiver/update_check.c:34` ยังเป็นศูนย์ บล็อก release ทุกตัว
    ```
    winget install jedisct1.minisign
@@ -88,6 +80,9 @@ artifact อื่นจาก CI run บน main: `kagami-debug-apk`, `kagami-i
 
 **กับดัก — อ่านก่อนลงมือ** (ฉบับเต็มใน `.claude/memory/kagami-verify-loop.md`)
 
+- **"Unacceptable TLS certificate" = เช็ควันหมดอายุ cert ของ server ก่อน ไม่ใช่โค้ด** cert หมดอายุ 11 ธ.ค. 2026
+  เพราะ webroot ของ certbot ไม่ตรงกับที่ nginx เสิร์ฟ แก้และต่ออายุแล้ว 22 ธ.ค. (conf ชี้ `/var/www/html`)
+  job `aircast.cloud certificate` ใน CI จะแดงเมื่อเหลือไม่ถึง 14 วัน ต่ออายุเอง: `ssh vps "certbot renew --cert-name turn.aircast.cloud"`
 - **sender ที่ค้าง cast จากเทสต์ก่อนจะต่อเข้า receiver ตัวใหม่เอง** แล้ว `cast.sh` ไป force-stop มัน
   ดูเหมือน cast หลุด — force-stop sender ก่อนเริ่มทุกรอบ
 - **แป้นพิมพ์เครื่องนี้เป็นไทย** — `keybd_event`/SetForegroundWindow ส่งตัวอักษรไม่ถึง GTK ใช้ `tools/tablet/key.ps1`
