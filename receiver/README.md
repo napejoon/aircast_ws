@@ -79,10 +79,11 @@ Nothing about the format avoids that; only a certificate would.
 
 ## macOS
 
-`Kagami.app` for **Apple Silicon, macOS 14 or later**, from Homebrew's GTK and
+`Kagami.app` for **Apple Silicon, macOS 15 or later**, from Homebrew's GTK and
 GStreamer — `tools/bundle-macos.sh` and the `macos` job in
-`.github/workflows/ci.yml`, which builds it on macos-14 (Homebrew's bottles set
-the minimum to the OS they were built on) and packages
+`.github/workflows/ci.yml`, which builds it on macos-15, the oldest runner
+GitHub still offers (Homebrew's bottles set the minimum to the OS they were
+built on; it was macOS 14 until that runner was retired) and packages
 `Kagami-X.Y.Z-macos-arm64.dmg`. Homebrew's `gstreamer` carries gst-plugins-rs,
 so `gtk4paintablesink` needs no cargo build there either. No Intel build: the
 bottles are single-architecture and there is no Intel runner to build one on.

@@ -19,7 +19,9 @@ Kagami (鏡 เดิมชื่อ Quoise, identifier เดิม `aircast`) 
 
 - **iOS sender (PR #70)** — Broadcast Upload Extension + App Group, build บน `macos-latest` เป็น `Kagami-sideload.ipa` ลงด้วย Sideloadly + Apple ID ฟรี (หมดอายุ 7 วัน) floor iOS 15 อ่าน `sender/ios/README.md`
 - **macOS receiver (PR #71)** — `Kagami-X.Y.Z-macos-arm64.dmg` จาก Homebrew bottles, bundle พึ่งตัวเองหมด (CI พิสูจน์โดยย้าย `/opt/homebrew` ออก) ad hoc signed ไม่ notarise ต้อง Open Anyway อ่าน `receiver/README.md` §macOS
-- **รอบนี้ (22 ธ.ค.)** — ลบ branch ที่ merge แล้ว 4 ตัว, debug APK ได้ `versionName` จาก tag หรือ `0.0.0-g<sha>` แทน `0.1.0` ตลอด (`ci.yml` job `android`), ตรวจเงื่อนไข SignPath แล้ว (ข้อ 3 ด้านล่าง)
+- **รอบนี้ (22 ธ.ค., PR #72)** — ลบ branch ที่ merge แล้ว 4 ตัว, debug APK ได้ `versionName` จาก tag หรือ `0.0.0-g<sha>` แทน `0.1.0` ตลอด (`ci.yml` job `android`), ตรวจเงื่อนไข SignPath แล้ว (ข้อ 3 ด้านล่าง) และซ่อม CI ที่พังเพราะเวลาผ่านไป 3 เดือน:
+  - **Flutter pin 3.47.5** ทุก job (`ci.yml` ×3, `release.yml`) — stable 3.50 ประกาศเลิก `package:flutter/material.dart` ให้ใช้ `package:material_ui` แล้ว `flutter analyze` ตกเพราะ info 2 ตัว ย้ายไป material_ui เป็นงาน UI ต้องดูบน tablet (ข้อ 8)
+  - **runner `macos-14` ถูกปลด** ("configuration 'macos-14-arm64-us-default' is not supported") → `macos-15` ผลคือ floor ของ Kagami.app เลื่อนเป็น **macOS 15** (Homebrew bottle ผูกกับ OS ที่ build)
 
 ## เหลืออะไร / What's left
 
@@ -43,12 +45,13 @@ Kagami (鏡 เดิมชื่อ Quoise, identifier เดิม `aircast`) 
    - สมัครที่ signpath.org (แบบฟอร์ม OSS) รอรีวิว → ได้ project แล้วต่อ GitHub Action ส่ง MSI ไปเซ็น ทุก release ต้องกดอนุมัติเอง
    ไม่เอาก็ปล่อยไม่เซ็นต่อ (README §Installing มีวิธี Run anyway + เช็ค hash แล้ว) ตัดทางซื้อ cert ไปแล้ว
 4. **iPhone จริง** — ลง IPA จาก CI ด้วย Sideloadly (ขั้นตอนใน `sender/ios/README.md`) แล้วตอบ 3 ข้อตามลำดับ: (1) picker มี Kagami และ desktop ได้เฟรมไหม — จุดที่น่าพังสุดคือ App Group กับ Apple ID ฟรี (2) สลับแอปเกิน 30 วิ cast ยังอยู่ไหม (3) cast นานๆ extension ไม่โดนฆ่าเพราะ memory ไหม
-5. **Mac จริง** — Apple Silicon, macOS 14+ เปิด DMG → Applications → Open Anyway → cast จาก tablet ดูว่าขึ้นภาพ และ wss:// ต่อ server ได้
+5. **Mac จริง** — Apple Silicon, macOS 15+ เปิด DMG → Applications → Open Anyway → cast จาก tablet ดูว่าขึ้นภาพ และ wss:// ต่อ server ได้
 6. **release.yml ยังไม่แนบ DMG กับ IPA** — `ci.yml` build ทั้งสองบน tag แต่ draft release มีแค่ MSI + APK รอผลข้อ 4–5 ก่อนค่อยตัดสินว่าจะ ship แล้วเพิ่ม job ใน `release.yml`
 7. **ข้อจำกัดที่รู้แล้ว ไม่รีบ**
    - มือถือตายระหว่าง**กำลังอัด**แล้ว cast ใหม่ภายใน ~700 ms: cast นั้นล้ม 1 ครั้ง กดใหม่ได้ (comment `ponytail:` ใน `on_message` "peer" บอกวิธีแก้ ต้องเทสต์กับ tablet จริงถึงจะแก้)
    - จอมือถือนิ่ง = MediaProjection ไม่ส่งเฟรม → ไฟล์อัดมี keyframe เดียว ปกติ
    - "Negotiating…" ค้างบน toolbar **ยังไม่ได้ยืนยันแยก** ว่าเป็นบั๊ก cast ซ้ำตัวเดียวกัน — รัน `tools/tablet/verify.sh` แล้วดูข้อความบน toolbar
+8. **ย้าย sender ไป `package:material_ui`** — Flutter 3.50+ เลิก `material.dart` ตอนนี้ pin 3.47.5 ไว้ เปลี่ยน import ใน `sender/lib/main.dart:3`, `sender/lib/scan.dart:1` (+ dependency) แล้วต้องเทียบหน้าตาบน tablet ก่อนปลด pin
 
 ## วิธีเริ่ม / How to pick it up
 
