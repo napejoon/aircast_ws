@@ -104,13 +104,20 @@ jobs:
           channel: stable
       - name: Restore the scaffold
         run: bash tools/scaffold-sender.sh
+      - name: Version
+        # pubspec says 0.1.0 forever, so every debug APK on a tester's tablet
+        # said 0.1.0 and nobody could tell which build it was. A tag gives its
+        # version; any other push gives the commit it came from.
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else echo "VERSION=0.0.0-g${GITHUB_SHA::7}" >> "$GITHUB_ENV"; fi
       - name: Build
         # Debug, because this is the APK a maintainer hands someone to try: the
         # release build is unsigned by design and Android will not install it.
         # Renamed, because app-debug.apk says nothing on the recipient's phone.
         working-directory: sender
         run: |
-          flutter build apk --debug
+          flutter build apk --debug --build-name="$VERSION"
           mv build/app/outputs/flutter-apk/app-debug.apk Kagami-debug.apk
       - name: The release path release.yml depends on
         # Built and thrown away. This is where R8, resource shrinking and the
