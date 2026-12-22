@@ -27,6 +27,13 @@ Kagami (鏡 เดิมชื่อ Quoise, identifier เดิม `aircast`) 
 
 ข้อ 1–5 ต้องคุณทำเอง (key หรือเครื่องจริง) agent ทำแทนไม่ได้
 
+0. **cert ของ `aircast.cloud` หมดอายุ 11 ธ.ค. 2026 — ตอนนี้ทุก client ต่อ wss:// ไม่ได้** (CI job macOS ตกที่ "Unacceptable TLS certificate" ด้วยเหตุนี้ ไม่ใช่โค้ด)
+   สาเหตุ: `/etc/letsencrypt/renewal/turn.aircast.cloud.conf` ชี้ `webroot_path = /var/www/html/site` แต่ nginx vhost `aircast-signal` เสิร์ฟ `/.well-known/acme-challenge/` จาก `/var/www/html` → Let's Encrypt ได้ 404 ทุกรอบตั้งแต่ ~20 ธ.ค. `--dry-run` ด้วย `-w /var/www/html` ผ่านแล้ว รันของจริง (ssh `vps`):
+   ```
+   certbot renew --cert-name turn.aircast.cloud --webroot -w /var/www/html
+   systemctl reload nginx && systemctl restart coturn
+   ```
+   certbot จะจำ `-w` ใหม่ลง renewal conf ให้เอง รอบหน้าจะต่ออายุได้ตามปกติ (timer `certbot.timer` ทำงานอยู่)
 1. **key เซ็นอัปเดต** — `AIRCAST_UPDATE_PK[32] = { 0 }` ใน `receiver/update_check.c:34` ยังเป็นศูนย์ บล็อก release ทุกตัว
    ```
    winget install jedisct1.minisign
