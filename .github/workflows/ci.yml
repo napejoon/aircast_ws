@@ -10,6 +10,10 @@ on:
     # runners are retired, Flutter moves and the server's certificate runs
     # out; a green push three months ago says nothing about today. A failed
     # scheduled run emails the maintainer, which is the whole point.
+    #
+    # Ceiling: GitHub disables schedules in a public repository after 60 days
+    # without activity. After a longer break, re-enable it with
+    # `gh workflow enable ci.yml`.
     - cron: "0 3 * * 1"
 
 permissions:
