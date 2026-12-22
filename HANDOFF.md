@@ -1,80 +1,69 @@
 # Kagami — งานค้าง / open work
 
-**อัปเดตล่าสุด:** 2026-09-30 · **สถานะ:** main อยู่ที่ `3e472ed` = tag `v0.1.11` (draft) ติดตั้งใช้งานจริงแล้วทั้ง Windows (MSI) และ tablet (CI debug APK) ไม่มี branch ค้าง merge
+**อัปเดตล่าสุด:** 2026-12-22 (PR #72) — สถานะของ branch/PR/release ไม่เขียนไว้ที่นี่ เพราะมันเน่าทันทีที่ merge: ดูจากคำสั่งใน "วิธีเริ่ม" ข้างล่าง ไฟล์นี้เก็บเฉพาะสิ่งที่ git บอกไม่ได้ — อะไรยังไม่พิสูจน์บนเครื่องจริง ทำไม และกับดัก
 
 ## ทำอะไรอยู่ / What this is
 
-Kagami (鏡 เดิมชื่อ Quoise, identifier เดิม `aircast`) คือโปรแกรมมิเรอร์จอ: receiver เป็น GTK4 + GStreamer
-บน Windows (`receiver/main.c`), sender เป็น Flutter บน Android (`sender/lib/`) จับคู่ด้วยรหัส 6 หลัก/QR
-ผ่าน WebRTC (มีทาง USB ด้วย)
+Kagami (鏡 เดิมชื่อ Quoise, identifier เดิม `aircast`) คือโปรแกรมมิเรอร์จอ จับคู่ด้วยรหัส 6 หลัก/QR ผ่าน WebRTC (มีทาง USB)
 
-รอบนี้ไล่ปิดรายการ 1–7 ที่ค้างจากรอบก่อน ระหว่างทดสอบกับ tablet จริงเจอบั๊กใหม่อีก 3 ตัวที่ compiler/CI
-จับไม่ได้เลย (การอัดไม่เคยได้ภาพ, shortcut ตายบนแป้นไทย, cast ซ้ำหลังมือถือตาย) — **บทเรียนเดิมยังจริง:
-CI เขียวไม่ได้แปลว่าใช้ได้ ต้อง cast จริงแล้วดูผล**
+| ฝั่ง | platform | โค้ด | สถานะ |
+|---|---|---|---|
+| receiver | Windows (MSI) | `receiver/main.c` GTK4 + GStreamer | ใช้งานจริง ทดสอบกับ tablet แล้ว |
+| receiver | macOS arm64 (DMG) | เดียวกัน + `tools/bundle-macos.sh` | PR #71 — พิสูจน์ใน CI เท่านั้น ยังไม่เคยเปิดบน Mac จริง |
+| sender | Android (APK) | `sender/lib/` Flutter | ใช้งานจริง (debug APK จาก CI) |
+| sender | iOS (IPA sideload) | เดียวกัน + `sender/ios/`, `tools/ios/` | PR #70 — build ใน CI เท่านั้น ยังไม่เคยรันบน iPhone |
 
-## ทำสำเร็จแล้ว / Done
+**บทเรียนเดิมยังจริง: CI เขียวไม่ได้แปลว่าใช้ได้ ต้อง cast จริงแล้วดูผล** — รอบ ก.ย. เจอบั๊ก 3 ตัวที่ CI จับไม่ได้ (อัดไม่ได้ภาพ, shortcut ตายบนแป้นไทย, cast ซ้ำหลังมือถือตาย) รายละเอียดใน `git log -p HANDOFF.md`
 
-ทุกข้อทดสอบบน tablet จริงกับ MSI ที่ CI build (แตกด้วย `msiexec /a`) ก่อน merge
+## ทำสำเร็จแล้ว / Done since last handoff
 
-- **Fullscreen ออกมาแล้ว strip จมใต้ taskbar (PR #63)** — `gtk_window_maximize` ของ GDK กับ title bar
-  แบบ native (`GTK_CSD=0`) ให้ client area สูงเท่า work area แล้วเอา title bar ซ้อนบน: วัดได้ client
-  2560x1392 บน work area 1392 → strip 23 px ใต้ taskbar ลอง 5 แบบใน build diag เดียว:
-  plain / deferred 500 ms / unmaximize-then-maximize ได้ 1392 หมด, ปล่อย GTK = 1100x760 ไม่ maximize,
-  **`ShowWindow(SW_MAXIMIZE)` ได้ 1369 strip ครบ** ← ใช้ตัวนี้
-- **cast ซ้ำหลังมือถือตายโดยไม่ส่ง bye (PR #63)** — server ไม่แจ้ง receiver ว่า sender ออก
-  (`server/aircast_signal.py` `_leave`) offer ของมือถือตัวใหม่เลยไปลง webrtcbin ของตัวที่ตาย
-  → มือถือค้าง ICE checking แล้ว failed ใน 14 วิ แก้ที่ `on_message` "peer": ถ้า webrtcbin มี remote
-  description แล้วให้ drop session ก่อน ผล: force-stop กลาง cast แล้ว cast ใหม่ connected ใน 0.2 วิ ค้าง 30 วิ ไม่หลุด
-- **Shortcut F/R/D ตายบนแป้นไทย (PR #63)** — layout ของเครื่องนี้คือ Thai (`041E`) กด R ได้ "พ"
-  → keyval ไม่ใช่ `GDK_KEY_r` แก้ด้วย `gdk_key_event_matches` (fallback ตามตำแหน่งปุ่ม)
-- **การอัดไม่เคยได้ภาพเลย (PR #63)** — tee อยู่ใน tail bin แต่ record branch ถูก add เข้า pipeline
-  → `gst_pad_link` ข้าม hierarchy = `GST_PAD_LINK_WRONG_HIERARCHY` ที่ไม่มีใครเช็ค ทุกไฟล์ = header
-  336 bytes ไม่มี track แก้: add branch เข้า bin เดียวกับ tee, tail bin ตั้ง `message-forward`
-  ให้ EOS ถึง bus, link พังแล้วบอก ผล: อัด 9.0 วิ = 6.7 MB, 466 packets, H.264 2304x1440, ffmpeg ดึงเฟรมได้
-  ไฟล์ไปที่ `Videos\kagami-*.mkv`
-- **debug keystore ใช้ได้แล้ว (PR #62)** — `scaffold-sender.sh` เขียน `signingConfigs.getByName("debug")`
-  ชี้ `sender/android/debug.keystore` ตรงๆ พิสูจน์: `adb install -r` ทับได้, `firstInstallTime` ไม่เปลี่ยน
-- **สี sender (PR #62, #64)** — พื้น/การ์ดเป็น gradient เดียวกับ receiver, ปุ่ม Start + ขีดรหัสเปลี่ยนจาก
-  เขียว `#6FE3C4` เป็น moonlight `#E8EDF2` เขียวเหลือแค่จุด/ข้อความสถานะตอน cast (ตรงกับ beacon ของ receiver)
-  ปุ่มกล้องย้ายไปขวาบน
-- **สแกน QR แล้ว mirror เลย (PR #65)** — เฉพาะ QR ที่ชี้ server ที่แอป build มา (`AIRCAST_SIGNAL`
-  ปกติ `wss://aircast.cloud/ws`, เทียบ scheme+host+port ด้วย `PairingPayload.isOn`) QR ที่ชี้ host อื่น
-  ยังต้องกด Start เอง (กันส่งจอไป relay ของคนแปลกหน้า) ผู้ใช้ลองสแกนจริงแล้ว ผ่าน
-- **gtk_init ~0.9–1.3 วิ: สรุปว่าแก้ระดับแอปไม่ได้** — ลอง thread อุ่น GIO registry ก่อน gtk_init:
-  0.85/0.91 วิ vs ไม่อุ่น 0.92/0.88 วิ ไม่ต่าง ทิ้งไปแล้ว (รวมกับที่รอบก่อนลองทุก GDK flag แล้วไม่ขยับ)
-- **Release:** เหลือ draft ตัวเดียว v0.1.11 (ลบ draft v0.1.6–v0.1.10 แล้ว **tag ยังอยู่ครบ**)
-  hash MSI v0.1.11 `7b2286302b371321382b712b5ed4b90a55247159876bba6b40471797ada092d7` ตรงกับ digest ของ GitHub
+- **iOS sender (PR #70)** — Broadcast Upload Extension + App Group, build บน `macos-latest` เป็น `Kagami-sideload.ipa` ลงด้วย Sideloadly + Apple ID ฟรี (หมดอายุ 7 วัน) floor iOS 15 อ่าน `sender/ios/README.md`
+- **macOS receiver (PR #71)** — `Kagami-X.Y.Z-macos-arm64.dmg` จาก Homebrew bottles, bundle พึ่งตัวเองหมด (CI พิสูจน์โดยย้าย `/opt/homebrew` ออก) ad hoc signed ไม่ notarise ต้อง Open Anyway อ่าน `receiver/README.md` §macOS
+- **รอบนี้ (22 ธ.ค., PR #72)** — ลบ branch ที่ merge แล้ว 4 ตัว, debug APK ได้ `versionName` จาก tag หรือ `0.0.0-g<sha>` แทน `0.1.0` ตลอด (`ci.yml` job `android`), ตรวจเงื่อนไข SignPath แล้ว (ข้อ 3 ด้านล่าง) และซ่อม CI ที่พังเพราะเวลาผ่านไป 3 เดือน:
+  - **Flutter pin 3.47.5** ทุก job (`ci.yml` ×3, `release.yml`) — stable 3.50 ประกาศเลิก `package:flutter/material.dart` ให้ใช้ `package:material_ui` แล้ว `flutter analyze` ตกเพราะ info 2 ตัว ย้ายไป material_ui เป็นงาน UI ต้องดูบน tablet (ข้อ 8)
+  - **runner `macos-14` ถูกปลด** ("configuration 'macos-14-arm64-us-default' is not supported") → `macos-15` ผลคือ floor ของ Kagami.app เลื่อนเป็น **macOS 15** (Homebrew bottle ผูกกับ OS ที่ build)
 
 ## เหลืออะไร / What's left
 
-1. **key สำหรับเซ็นอัปเดต (บล็อกที่ผู้ใช้)** — `AIRCAST_UPDATE_PK[32] = { 0 }` ใน `receiver/update_check.c`
-   ผู้ใช้ต้องรันเอง: `winget install jedisct1.minisign` → `minisign -G` (ตั้งรหัส) → ย้าย `.key` ลง USB
-   → ส่งแค่**บรรทัดที่ 2 ของ `.pub`** มา private key ห้ามเข้า GitHub Actions/agent (`docs/threat-model.md:83`)
-   ยังไม่มีเครื่อง offline ผู้ใช้เลือกข้ามไปก่อน ได้ `.pub` แล้วที่เหลือ (ใส่ 32 ไบต์, README, manifest) ทำต่อได้ทันที
-2. **ปล่อย release จริง** — รอข้อ 1 + keystore สำหรับเซ็น APK release (ตอนนี้ `*-unsigned.apk` ติดตั้งไม่ได้)
-   workflow จงใจจบที่ draft
-3. **code-signing Windows: ผู้ใช้ตัดทางซื้อ cert แล้ว ("แพงมาก")** — ปล่อย MSI แบบไม่เซ็น ผู้ใช้เจอ
-   SmartScreen ต้องกด More info → Run anyway ทางฟรีที่พูดถึงแต่**ยังไม่ได้ตรวจเงื่อนไข**: SignPath Foundation
-   (OSS, repo ต้อง public) และ MSIX ผ่าน Store (MSIX ไม่มี custom action → registry prebuild ต้องคิดใหม่)
-   README มีส่วน **Installing** แล้ว (เช็ค `Get-FileHash` เทียบ release ก่อน Run anyway)
-4. **ข้อจำกัดที่รู้แล้ว (ไม่ใช่บั๊กที่ต้องรีบ)**
-   - มือถือตายระหว่าง**กำลังอัด**แล้ว cast ใหม่ภายใน ~700 ms: offer ลง webrtcbin เก่าที่รอปิดไฟล์อยู่
-     → cast นั้นล้มหนึ่งครั้ง กดใหม่ได้ (มี comment `ponytail:` ใน `on_message` "peer" บอกวิธีแก้)
-   - จอมือถือนิ่ง = MediaProjection ไม่ส่งเฟรม → ไฟล์อัดมีแค่ keyframe เดียว เป็นพฤติกรรมปกติ
-   - "Negotiating…" ค้างบน toolbar ที่เคยเห็น น่าจะเป็นบั๊ก cast ซ้ำตัวเดียวกัน **ยังไม่ได้ยืนยันแยก**
-     (2026-09-30 จะเทสต์แต่ tablet ไม่ได้เสียบ USB — `tools/tablet/verify.sh` แล้วดูข้อความบน toolbar)
-   - debug APK จาก CI มี `versionName=0.1.0` เสมอ (ไม่รับเลข tag)
-5. **macOS / iOS ยังไม่เริ่ม** — ดูบันทึกรอบก่อนใน git history ของไฟล์นี้ (`git log -p HANDOFF.md`)
+ข้อ 1–5 ต้องคุณทำเอง (key หรือเครื่องจริง) agent ทำแทนไม่ได้
+
+1. **key เซ็นอัปเดต** — `AIRCAST_UPDATE_PK[32] = { 0 }` ใน `receiver/update_check.c:34` ยังเป็นศูนย์ บล็อก release ทุกตัว
+   ```
+   winget install jedisct1.minisign
+   minisign -G -p kagami.pub -s kagami.key      # ตั้งรหัสผ่าน
+   ```
+   เก็บ `kagami.key` นอกเครื่องที่ต่อเน็ต (USB) ห้ามเข้า GitHub/agent (`docs/threat-model.md:83`) ส่งมาแค่**บรรทัดที่ 2 ของ `kagami.pub`** แล้วที่เหลือ (ใส่ 32 ไบต์, README, manifest) agent ทำต่อได้ทันที
+2. **keystore เซ็น APK release** — release มีแต่ `Kagami-X.Y.Z-unsigned.apk` ลงไม่ได้
+   ```
+   keytool -genkeypair -v -keystore kagami-release.jks -alias kagami -keyalg RSA -keysize 2048 -validity 10000
+   apksigner sign --ks kagami-release.jks --out Kagami-X.Y.Z.apk Kagami-X.Y.Z-unsigned.apk
+   ```
+   `keytool` มากับ JDK, `apksigner` อยู่ใน Android SDK build-tools (เครื่องนี้มีแค่ platform-tools) เก็บ `.jks` คู่กับ `kagami.key` เซ็นแล้วอัปโหลดแทนไฟล์ unsigned ใน draft
+3. **Windows code-signing ฟรีผ่าน SignPath Foundation — เข้าเงื่อนไขบนกระดาษ** repo public ✓ MIT ✓ build บน GitHub Actions ✓ ถ้าจะเอา:
+   - เปิด 2FA บน GitHub ทุกคนที่มีสิทธิ์ repo (บังคับ)
+   - เขียนหน้า code signing policy ใน repo มีข้อความ "Free code signing provided by SignPath.io, certificate by SignPath Foundation." (SignPath Foundation เป็น publisher ใน cert)
+   - สมัครที่ signpath.org (แบบฟอร์ม OSS) รอรีวิว → ได้ project แล้วต่อ GitHub Action ส่ง MSI ไปเซ็น ทุก release ต้องกดอนุมัติเอง
+   ไม่เอาก็ปล่อยไม่เซ็นต่อ (README §Installing มีวิธี Run anyway + เช็ค hash แล้ว) ตัดทางซื้อ cert ไปแล้ว
+4. **iPhone จริง** — ลง IPA จาก CI ด้วย Sideloadly (ขั้นตอนใน `sender/ios/README.md`) แล้วตอบ 3 ข้อตามลำดับ: (1) picker มี Kagami และ desktop ได้เฟรมไหม — จุดที่น่าพังสุดคือ App Group กับ Apple ID ฟรี (2) สลับแอปเกิน 30 วิ cast ยังอยู่ไหม (3) cast นานๆ extension ไม่โดนฆ่าเพราะ memory ไหม
+5. **Mac จริง** — Apple Silicon, macOS 15+ เปิด DMG → Applications → Open Anyway → cast จาก tablet ดูว่าขึ้นภาพ และ wss:// ต่อ server ได้
+6. **release.yml ยังไม่แนบ DMG กับ IPA** — `ci.yml` build ทั้งสองบน tag แต่ draft release มีแค่ MSI + APK รอผลข้อ 4–5 ก่อนค่อยตัดสินว่าจะ ship แล้วเพิ่ม job ใน `release.yml`
+7. **ข้อจำกัดที่รู้แล้ว ไม่รีบ**
+   - มือถือตายระหว่าง**กำลังอัด**แล้ว cast ใหม่ภายใน ~700 ms: cast นั้นล้ม 1 ครั้ง กดใหม่ได้ (comment `ponytail:` ใน `on_message` "peer" บอกวิธีแก้ ต้องเทสต์กับ tablet จริงถึงจะแก้)
+   - จอมือถือนิ่ง = MediaProjection ไม่ส่งเฟรม → ไฟล์อัดมี keyframe เดียว ปกติ
+   - "Negotiating…" ค้างบน toolbar **ยังไม่ได้ยืนยันแยก** ว่าเป็นบั๊ก cast ซ้ำตัวเดียวกัน — รัน `tools/tablet/verify.sh` แล้วดูข้อความบน toolbar
+8. **ย้าย sender ไป `package:material_ui`** — Flutter 3.50+ เลิก `material.dart` ตอนนี้ pin 3.47.5 ไว้ เปลี่ยน import ใน `sender/lib/main.dart:3`, `sender/lib/scan.dart:1` (+ dependency) แล้วต้องเทียบหน้าตาบน tablet ก่อนปลด pin
 
 ## วิธีเริ่ม / How to pick it up
 
 ```bash
-git log --oneline -1 main              # 3e472ed
-gh release list --limit 3              # v0.1.11 Draft
-gh run list --branch <branch> --limit 1
+git fetch -q && git log --oneline -3 origin/main      # main ล่าสุด
+gh pr list --state open                               # branch ที่ยังค้าง
+gh release list --limit 3                             # draft ตัวล่าสุด = release ที่ยังไม่ได้ปล่อย
+gh run list --branch main --limit 2                   # รวม run รายสัปดาห์ (cron จันทร์ 03:00 UTC) ที่จับ drift/cert
+gh workflow enable ci.yml                             # ถ้าหยุดไปเกิน 60 วัน: GitHub ปิด cron ของ repo สาธารณะที่นิ่งเอง
 ```
 
-ทดสอบ receiver โดยไม่ต้องติดตั้ง (ไม่ต้อง UAC):
+ทดสอบ receiver บน Windows โดยไม่ต้องติดตั้ง (ไม่ต้อง UAC):
 
 ```bash
 gh run download <run-id> -n kagami-msi -D fixX          # รัน background + วน retry เน็ตที่นี่หลุดบ่อย
@@ -83,15 +72,19 @@ env -u HOME ext/PFiles64/Kagami/bin/kagami.exe --prebuild-registry   # ครั
 env -u HOME GST_DEBUG=webrtcbin:4 ext/PFiles64/Kagami/bin/kagami.exe --code 424242 > run.log 2>&1 &
 ```
 
+artifact อื่นจาก CI run บน main: `kagami-debug-apk`, `kagami-ios-sideload`, `kagami-macos`
+
 **ชุดสคริปต์ทดสอบกับ tablet อยู่ใน `tools/tablet/`** (`verify.sh [kagami.exe]` เทสต์ครบชุด recast/อัด/fullscreen,
 `cast.sh` สั่ง tablet พิมพ์รหัส 424242 + กดยอมแชร์จอ — พิกัด tap ผูกกับ tablet 2304x1440,
 `key.ps1` ส่งปุ่มด้วย PostMessage+scan code, `cap.ps1` จับภาพด้วย PrintWindow)
 
 **กับดัก — อ่านก่อนลงมือ** (ฉบับเต็มใน `.claude/memory/kagami-verify-loop.md`)
 
+- **"Unacceptable TLS certificate" = เช็ควันหมดอายุ cert ของ server ก่อน ไม่ใช่โค้ด** cert หมดอายุ 11 ธ.ค. 2026
+  เพราะ webroot ของ certbot ไม่ตรงกับที่ nginx เสิร์ฟ แก้และต่ออายุแล้ว 22 ธ.ค. (conf ชี้ `/var/www/html`)
+  job `aircast.cloud certificate` ใน CI จะแดงเมื่อเหลือไม่ถึง 14 วัน ต่ออายุเอง: `ssh vps "certbot renew --cert-name turn.aircast.cloud"`
 - **sender ที่ค้าง cast จากเทสต์ก่อนจะต่อเข้า receiver ตัวใหม่เอง** แล้ว `cast.sh` ไป force-stop มัน
-  ดูเหมือน cast หลุด — force-stop sender ก่อนเริ่มทุกรอบ (รอบนี้เสียเวลาไล่ "cast หลุด" ไปหลายรอบเพราะข้อนี้
-  แต่มันก็พาไปเจอบั๊กจริงของ recast)
+  ดูเหมือน cast หลุด — force-stop sender ก่อนเริ่มทุกรอบ
 - **แป้นพิมพ์เครื่องนี้เป็นไทย** — `keybd_event`/SetForegroundWindow ส่งตัวอักษรไม่ถึง GTK ใช้ `tools/tablet/key.ps1`
 - **จอ tablet นิ่ง = อัดได้เฟรมเดียว** เทสต์อัดต้องขยับจอ: `adb shell cmd statusbar expand-notifications` / `collapse`
   แล้วเช็คด้วย `ffprobe -show_packets`
@@ -101,3 +94,4 @@ env -u HOME GST_DEBUG=webrtcbin:4 ext/PFiles64/Kagami/bin/kagami.exe --code 4242
   อาจล้มตอนเน็ตหลุดทั้งที่ merge สำเร็จ — เช็ค `git ls-remote --heads` แล้วลบเอง
 - **adb** อยู่ที่ `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Google.PlatformTools_*\platform-tools\adb.exe`
 - APK ของ CI ลงทับได้ด้วย `adb install -r` แล้ว; APK ใน release ยังไม่เซ็น ลงไม่ได้
+- **PowerShell 5.1 บนเครื่องนี้: `gh ... --jq` พัง** — pipe `--json` เข้า `ConvertFrom-Json` แทน
