@@ -1,6 +1,6 @@
 # Kagami — งานค้าง / open work
 
-**อัปเดตล่าสุด:** 2026-12-22 · **สถานะ:** main อยู่ที่ `7756068` (merge PR #71) · release ล่าสุดยัง draft `v0.1.11` (tag `3e472ed`) · ไม่มี branch ค้าง merge · หยุดไป 30 ก.ย. – 22 ธ.ค.
+**อัปเดตล่าสุด:** 2026-12-22 (PR #72) — สถานะของ branch/PR/release ไม่เขียนไว้ที่นี่ เพราะมันเน่าทันทีที่ merge: ดูจากคำสั่งใน "วิธีเริ่ม" ข้างล่าง ไฟล์นี้เก็บเฉพาะสิ่งที่ git บอกไม่ได้ — อะไรยังไม่พิสูจน์บนเครื่องจริง ทำไม และกับดัก
 
 ## ทำอะไรอยู่ / What this is
 
@@ -63,9 +63,10 @@ Kagami (鏡 เดิมชื่อ Quoise, identifier เดิม `aircast`) 
 ## วิธีเริ่ม / How to pick it up
 
 ```bash
-git log --oneline -1 main              # 7756068
-gh release list --limit 3              # v0.1.11 Draft
-gh run list --branch main --limit 1
+git fetch -q && git log --oneline -3 origin/main      # main ล่าสุด
+gh pr list --state open                               # branch ที่ยังค้าง
+gh release list --limit 3                             # draft ตัวล่าสุด = release ที่ยังไม่ได้ปล่อย
+gh run list --branch main --limit 2                   # รวม run รายสัปดาห์ (cron จันทร์ 03:00 UTC) ที่จับ drift/cert
 ```
 
 ทดสอบ receiver บน Windows โดยไม่ต้องติดตั้ง (ไม่ต้อง UAC):

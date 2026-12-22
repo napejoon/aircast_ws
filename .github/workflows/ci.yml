@@ -5,6 +5,12 @@ on:
     branches: ["**"]
     tags: ["v*"]
   pull_request:
+  schedule:
+    # Mondays 03:00 UTC, on main. The repo can sit idle for months while
+    # runners are retired, Flutter moves and the server's certificate runs
+    # out; a green push three months ago says nothing about today. A failed
+    # scheduled run emails the maintainer, which is the whole point.
+    - cron: "0 3 * * 1"
 
 permissions:
   contents: read
@@ -16,6 +22,26 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  certificate:
+    name: aircast.cloud certificate
+    # The signalling and TURN server's Let's Encrypt certificate. It ran out
+    # on 2026-12-11 and nobody noticed for eleven days: nothing watched it but
+    # the macOS job's wss:// check, which only runs on a push. This fails two
+    # weeks before expiry, so the weekly run above raises it in time.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Days left
+        run: |
+          for ep in aircast.cloud:443 turn.aircast.cloud:5349; do
+            host=${ep%%:*}
+            end=$(echo | openssl s_client -connect "$ep" -servername "$host" 2>/dev/null \
+                  | openssl x509 -noout -enddate | cut -d= -f2)
+            [ -n "$end" ] || { echo "$ep: no certificate read"; exit 1; }
+            left=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+            echo "$ep: expires $end ($left days left)"
+            [ "$left" -ge 14 ] || { echo "$ep: renew now -- HANDOFF.md, docs/ops/provision-vps.md"; exit 1; }
+          done
+
   server:
     name: signalling server + end-to-end
     runs-on: ubuntu-latest
